@@ -211,9 +211,23 @@ void opcontrol() {
     int dir = master.get_analog(ANALOG_LEFT_Y);
     int turn = master.get_analog(ANALOG_RIGHT_X);
 
+    if (dir < 10 && dir > -10) { 
+      dir = 0;
+    }
+    if (turn < 10 && turn > -10) {
+      turn = 0;
+    } 
+
     left_mg.move(dir - turn);
     right_mg.move(dir + turn);
 
+      // Tests to see if the direction changes are from the controller
+      if(master.get_digital(DIGITAL_A)) {
+        left_mg.move(60);
+        right_mg.move(60);
+        pros::delay(10000);
+      }
+    
     pros::delay(20);
   }
 }
