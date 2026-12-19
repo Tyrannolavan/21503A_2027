@@ -9,18 +9,23 @@
 #include "pros/apix.h"   // pulls in LVGL (liblvgl) for PROS 4.x
 #include "liblvgl/lvgl.h"
 #include "lemlib/api.hpp"  // re-enable only once LemLib is installed in the project
+#include <cmath>
+#include <algorithm>
 
 // Define Objects
 pros::Controller master(pros::E_CONTROLLER_MASTER);
 // Temporary Motor Numbers for now :3
-pros::MotorGroup left_mg({1, 2, 3});
-pros::MotorGroup right_mg({-4, -5, -6});
-pros::Imu imu(10); // IMU on Port 10
+pros::MotorGroup left_mg({-11, -12, -13}, pros::MotorGears::red);
+pros::MotorGroup right_mg({14, 15, 16}, pros::MotorGears::red);
+pros::Imu imu(17); // IMU on Port 10
 
 // Mapping out the Odom Pods
-pros::Rotation chassis(11);
-pros::Rotation turning(12);
-pros::Rotation claw(13);
+// pros::Rotation chassis(11);
+// pros::Rotation turning(12);
+// pros::Rotation claw(13);
+
+// Makes a dropdown so you don't have to taint your soul by the observation of ts lvgl code :c
+#pragma region GUI
 
 // LVGL Defs and stuff
 #if LVGL_VERSION_MAJOR >= 9
@@ -172,11 +177,17 @@ void create_gui() {
   update_button_styles();
 }
 
+
+// End's the lvgl code region
+#pragma endregion
+
 // Initialize
 void initialize() {
+  imu.reset();
   create_gui();
+  left_mg.set_brake_mode(pros::MotorBrake::hold);
+  right_mg.set_brake_mode(pros::MotorBrake::hold);
 }
-
 
 void disabled() {}
 
@@ -207,27 +218,27 @@ void autonomous() {
 
 void opcontrol() {
 
+  const double leftScale = 0.88; // Evens out the power so the robot goes in a straight line
+
   while (true) {
+
     int dir = master.get_analog(ANALOG_LEFT_Y);
-    int turn = master.get_analog(ANALOG_RIGHT_X);
+    int turn = master.get_analog(ANALOG_RIGHT_X );
 
-    if (dir < 10 && dir > -10) { 
-      dir = 0;
+    if (abs(dir) < 10) dir = 0;
+    if (abs(turn) < 10) turn = 0;
+
+    left_mg.move((dir + turn) * leftScale);
+    right_mg.move((dir - turn));
+
+
+    // Tests to see if the direction changes are from the controller
+    if(master.get_digital(DIGITAL_A)) {
+      left_mg.move(60);
+      right_mg.move(60);
+      pros::delay(10000);
     }
-    if (turn < 10 && turn > -10) {
-      turn = 0;
-    } 
 
-    left_mg.move(dir - turn);
-    right_mg.move(dir + turn);
-
-      // Tests to see if the direction changes are from the controller
-      if(master.get_digital(DIGITAL_A)) {
-        left_mg.move(60);
-        right_mg.move(60);
-        pros::delay(10000);
-      }
-    
     pros::delay(20);
   }
 }
